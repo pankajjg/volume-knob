@@ -23,7 +23,7 @@ powershell -ExecutionPolicy Bypass -File windows\Tests\check.ps1 sound
 ```
 
 - `quick`: numbers, ticks and pictures of all sizes. The pictures go to `windows\Tests\out\shots`.
-- `live`: moves the real mouse for about one minute, with a pretend sound output. Tell the owner first. Nobody may touch the mouse.
+- `live`: moves the real mouse for about one minute, with a pretend sound output. Close or minimize all windows and tell the owner first. Nobody may touch the mouse.
 - `sound`: plays ticks and changes the real volume a little, then puts it back. Tell the owner first.
 
 GitHub runs `quick`, `live` and the install on Windows 11 and Windows Server after each push to the `windows` branch. Those computers have no sound output, so `sound` needs a real PC.

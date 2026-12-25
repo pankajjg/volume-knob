@@ -138,7 +138,7 @@ static class Checks {
 
     static void Mouse(int flags, int data = 0) { var i = new Input { Flags = flags, Data = data }; if (SendInput(1, ref i, Marshal.SizeOf(i)) != 1) throw new Exception("The mouse does not work here"); Thread.Sleep(60); }
     static void Go(double x, double y) { SetCursorPos((int)Math.Round(x), (int)Math.Round(y)); Mouse(1); }
-    static void Click() { Mouse(2); Mouse(4); }
+    static void Click() { Mouse(2); Mouse(4); Thread.Sleep(300); }
     static void Key(params ushort[] keys) {
         foreach (var k in keys) { var i = new KeyInput { Type = 1, Key = k }; SendKey(1, ref i, Marshal.SizeOf(i)); Thread.Sleep(30); }
         foreach (var k in keys.Reverse()) { var i = new KeyInput { Type = 1, Key = k, Flags = 2 }; SendKey(1, ref i, Marshal.SizeOf(i)); Thread.Sleep(30); }
@@ -179,6 +179,9 @@ static class Checks {
         double scale = (double)ask(() => VisualTreeHelper.GetDpi(t).DpiScaleX);
         var area = Native.Area(frame());
         Console.WriteLine("screen " + area + " scale " + scale);
+        // There is maybe no sound output here, so this takes the place of the sound system.
+        new Thread(delegate () { var quiet = new float[480]; while (true) { if (t.Ticks.Problem != null) t.Ticks.Render(quiet, 480); Thread.Sleep(10); } }) { IsBackground = true }.Start();
+        Key(0x1B);
         Go(200, 500);
         Thread.Sleep(800);
 
@@ -248,11 +251,20 @@ static class Checks {
         // The right click menu.
         go(0, 0); Mouse(8); Mouse(16); Thread.Sleep(500);
         Screen("menu");
-        Key(0x28); Key(0x28); Key(0x0D); Thread.Sleep(500);
-        Check(Near(frame().Width, 344 * scale, 1) && Near(frame().Height, 164 * scale, 1), "the menu changes the size: " + frame());
-        go(0, 0); Mouse(8); Mouse(16); Thread.Sleep(300);
-        for (int i = 0; i < 6; i++) Key(0x28);
-        Key(0x0D); Thread.Sleep(300);
+        float loud = p.Level;
+        Key(0x28); Key(0x0D); Thread.Sleep(500);
+        // The mouse is maybe on the first line already.
+        Check((Near(frame().Width, 344 * scale, 1) || Near(frame().Width, 164 * scale, 1)) && Near(frame().Height, 164 * scale, 1) && p.Level == loud, "the arrow keys work in the menu, not on the knob: " + frame());
+        foreach (var pick in new[] { new { Key = 'E', W = 704, H = 344 }, new { Key = 'P', W = 344, H = 704 }, new { Key = 'L', W = 344, H = 344 } }) {
+            go(0, 0); Mouse(8); Mouse(16); Thread.Sleep(500);
+            Key(pick.Key); Thread.Sleep(500);
+            // Smaller, with the same shape, when the screen is too small.
+            double k = Math.Min(1, Math.Min((area.Width / scale - 32) / pick.W, (area.Height / scale - 32) / pick.H));
+            Check(Near(frame().Width, pick.W * k * scale, 1.5) && Near(frame().Height, pick.H * k * scale, 1.5), "the menu changes the size: " + frame());
+            Screen("size-" + pick.Key);
+        }
+        go(0, 0); Mouse(8); Mouse(16); Thread.Sleep(500);
+        Key('M'); Key('M'); Key(0x0D); Thread.Sleep(300);
         Check(!Ticks.On, "the menu mutes the ticks");
         Ticks.On = true;
         go(0, 0); Mouse(8); Mouse(16); Thread.Sleep(300);
@@ -260,7 +272,6 @@ static class Checks {
         go(0, 0); Click(); Thread.Sleep(100);
         Check(p.Mute, "a click somewhere else closes the menu");
         Click();
-        Screen("medium");
 
         // Behind app windows, but seen with "Show desktop".
         var f1 = frame();
@@ -281,7 +292,7 @@ static class Checks {
         Check(onTop(), "seen again when the window is gone");
 
         var saved = Settings.Get("tile", "").Split(' ');
-        Check(saved.Length == 4 && saved[2] == "344" && saved[3] == "164", "the place is saved: " + string.Join(" ", saved));
+        Check(saved.Length == 4 && saved[2] == "344" && saved[3] == "344", "the place is saved: " + string.Join(" ", saved));
         ask(() => { t.Volume.Use(null, new Output("", "")); return null; });
         go(0, 0); Click(); Mouse(0x800, 120); Thread.Sleep(300);
         Check((string)ask(() => t.View.Text) == "No control", "no sound output: the knob says so and does not stop");

@@ -22,7 +22,9 @@ jobs:
           # Clear the desktop: the first start screen of Windows and the windows of GitHub are in the way.
           Get-Process WWAHost, UserOOBEBroker, CloudExperienceHost* -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep 2
-          (New-Object -ComObject Shell.Application).MinimizeAll()
+          Add-Type -Name W -Namespace N -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr w, int how);'
+          Get-Process wsl* -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.Name -ne 'explorer' } | ForEach-Object { $_.Name + ': ' + $_.MainWindowTitle; [N.W]::ShowWindow($_.MainWindowHandle, 0) | Out-Null }
           Start-Sleep 2
           windows\Tests\check.ps1 live
       - name: Install

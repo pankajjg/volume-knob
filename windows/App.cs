@@ -58,7 +58,7 @@ sealed class Tile : Window {
     Grab grab;
     Native.Spot down;
     Rect start;
-    bool turning, inside, picked, raised;
+    bool turning, inside, picked, raised, menuOpen;
     double aim;
     readonly DispatcherTimer hideNumber, hideOutput, letGo, watchClicks, settleSoon, lookAgain;
     readonly Native.FrontChanged front;
@@ -168,7 +168,7 @@ sealed class Tile : Window {
     }
     /// The arrow keys come here only while they are needed. All other keys always go to the app in use.
     void UpdateArrows() {
-        bool on = picked || inside;
+        bool on = (picked || inside) && !menuOpen;
         if (on == ArrowsOn) return;
         ArrowsOn = on;
         uint[] keys = { 0x26, 0x27, 0x28, 0x25 };  // up, right, down, left
@@ -275,7 +275,12 @@ sealed class Tile : Window {
         var f = Native.Frame(Handle);
         var lines = Sizes.Select((z, i) => (Math.Abs(f.Width / s - z.Width) < 1 && Math.Abs(f.Height / s - z.Height) < 1 ? "*" : "") + SizeNames[i])
             .Concat(new[] { null, Ticks.On ? "Mute Tick Sound" : "Unmute Tick Sound", null, (Settings.StartWithWindows ? "*" : "") + "Start with Windows", null, "Quit Volume Knob" }).ToArray();
+        // The arrow keys move in the menu while it is open.
+        menuOpen = true;
+        UpdateArrows();
         int picked = Native.Menu(Handle, lines);
+        menuOpen = false;
+        CheckMouse();
         if (picked >= 0 && picked < Sizes.Length) {
             Native.Move(Handle, new Rect(f.X, f.Y, Sizes[picked].Width * s, Sizes[picked].Height * s));
             Settle();
