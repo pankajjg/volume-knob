@@ -28,7 +28,7 @@ final class TileView: NSView {
         .map { (name: $0.0, size: NSSize(width: $0.1, height: $0.2)) }
     private enum Grab { case knob, corner(NSRect), move(NSRect) }
     private let volume: Volume
-    let state = TileState(), arrows = ArrowKeys()
+    let state = TileState(), arrows = ArrowKeys(), ticks = Ticks()
     private let glass = NSGlassEffectView()
     private var grab: Grab?
     private var down = NSPoint.zero
@@ -50,6 +50,11 @@ final class TileView: NSView {
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect], owner: self))
         setAccessibilityElement(true)
         setAccessibilityRole(.slider)
+        volume.passed = { [ticks] notches in
+            ticks.turn(notches: notches)
+            // Felt in the finger on a trackpad, nothing on a mouse.
+            if Ticks.on { NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now) }
+        }
         arrows.pressed = { [weak self] way in self?.arrow(way) }
         numberWatch = volume.$level.dropFirst().sink { [weak self] _ in self?.flashNumber() }
         clickWatch = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in self?.picked = false }
@@ -87,6 +92,7 @@ final class TileView: NSView {
         setMouseInside(inside)
     }
     func setMouseInside(_ inside: Bool) {
+        if inside { ticks.wake() }
         if state.mouseInside != inside {
             state.mouseInside = inside
             // While the knob is held, the number stays, also with the mouse outside the tile.
@@ -194,6 +200,8 @@ final class TileView: NSView {
             menu.addItem(item)
         }
         menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: Ticks.on ? "Mute Tick Sound" : "Unmute Tick Sound", action: #selector(toggleTicks), keyEquivalent: ""))
+        menu.addItem(.separator())
         let login = NSMenuItem(title: "Open at Login", action: #selector(toggleLogin), keyEquivalent: "")
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)
@@ -206,6 +214,10 @@ final class TileView: NSView {
         guard let window else { return }
         resize(Self.sizes[item.tag].size, from: window.frame)
         settle()
+    }
+    @objc private func toggleTicks() {
+        Ticks.on.toggle()
+        if !Ticks.on { ticks.rest() }
     }
     @objc private func toggleLogin() {
         do {

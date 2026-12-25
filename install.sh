@@ -11,7 +11,8 @@ to="${1:-$HOME/Applications}"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 app="$work/Volume Knob.app"
-mkdir -p "$app/Contents/MacOS" "$to"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$to"
+cp Sounds/*.wav "$app/Contents/Resources/"
 echo "Building..."
 swiftc -O -swift-version 5 -target arm64-apple-macos26 -parse-as-library -module-name VolumeKnob Sources/*.swift -o "$app/Contents/MacOS/VolumeKnob"
 cat > "$app/Contents/Info.plist" <<'P'

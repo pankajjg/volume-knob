@@ -16,6 +16,9 @@ enum Turn {
         return before.map { $0 < 0.5 } ?? (degrees < 0) ? 0 : 1
     }
 
+    /// The knob ticks when this number changes: once for each 2%.
+    static func notch(_ level: Double) -> Int { Int(level * 50 + 1e-4) }
+
     /// One press of an arrow key.
     static let step = 0.02
 
@@ -61,6 +64,9 @@ final class Volume: ObservableObject {
     /// False for outputs with no volume control, such as most monitors.
     @Published private(set) var canChange = false
     @Published private(set) var output = Output(name: "", icon: "")
+
+    /// Called with the number of notches when this app turns the knob. Changes from outside do not tick.
+    var passed: (Int) -> Void = { _ in }
 
     private var device = AudioObjectID(kAudioObjectUnknown)
     private var wanted = 0.0, aim = 0.0
@@ -116,7 +122,9 @@ final class Volume: ObservableObject {
     }
     private func set(_ new: Double) {
         lastTurn = Date()
+        let notches = abs(Turn.notch(new) - Turn.notch(wanted))
         wanted = new
+        if notches > 0 { passed(notches) }
         if muted { toggleMute() }
         if level != wanted { level = wanted }
         if !sendingLevel { sendLevel() }
