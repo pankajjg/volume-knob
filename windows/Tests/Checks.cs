@@ -42,9 +42,20 @@ static class Checks {
     }
 
     static int good, bad;
+    static readonly List<string> story = new List<string>();
+    static readonly Stopwatch clock = Stopwatch.StartNew();
+    static void Tell(string s) { lock (story) story.Add(clock.ElapsedMilliseconds + " ms: " + s); }
+    static string Title(IntPtr w) { var t = new System.Text.StringBuilder(200); GetClassNameW(w, t, 200); string type = t.ToString(); GetWindowTextW(w, t, 200); return type + " '" + t + "'"; }
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr w, System.Text.StringBuilder t, int n);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr w, System.Text.StringBuilder t, int n);
     static void Check(bool ok, string what) {
         if (ok) good++; else bad++;
         Console.WriteLine((ok ? "ok    " : "WRONG ") + what);
+        // What happened since the last check helps to find the cause.
+        lock (story) {
+            if (!ok) foreach (var s in story) Console.WriteLine("      WRONG because? " + s);
+            story.Clear();
+        }
     }
     static bool Near(double a, double b, double off = 0.004) { return Math.Abs(a - b) <= off; }
 
@@ -136,7 +147,7 @@ static class Checks {
     [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
 
-    static void Mouse(int flags, int data = 0) { var i = new Input { Flags = flags, Data = data }; if (SendInput(1, ref i, Marshal.SizeOf(i)) != 1) throw new Exception("The mouse does not work here"); Thread.Sleep(60); }
+    static void Mouse(int flags, int data = 0) { var i = new Input { Flags = flags, Data = data }; if (SendInput(1, ref i, Marshal.SizeOf(i)) != 1) throw new Exception("The mouse does not work here"); Native.Spot p; Native.GetCursorPos(out p); if (flags != 1) Tell("test mouse " + flags + " at " + p.X + "," + p.Y + " over " + Title(Native.WindowFromPoint(p)) + ", front " + Title(GetForegroundWindow())); Thread.Sleep(60); }
     static void Go(double x, double y) { SetCursorPos((int)Math.Round(x), (int)Math.Round(y)); Mouse(1); }
     static void Click() { Mouse(2); Mouse(4); Thread.Sleep(300); }
     static void Key(params ushort[] keys) {
@@ -165,6 +176,9 @@ static class Checks {
             try { Hand(tile, pretend); } catch (Exception e) { wrong = e; Screen("wrong"); }
             app.Dispatcher.Invoke(new Action(app.Shutdown));
         }) { IsBackground = true };
+        tile.PreviewMouseDown += delegate { Tell("tile gets the press"); };
+        tile.PreviewMouseUp += delegate { Tell("tile gets the release"); };
+        tile.LostMouseCapture += delegate { Tell("tile loses the mouse"); };
         tile.Loaded += delegate { hand.Start(); };
         app.Run(tile);
         if (wrong != null) Check(false, wrong.ToString());
@@ -284,6 +298,7 @@ static class Checks {
             Check(onTop(), "Windows + D shows the tile");
             Screen("desktop");
             Key(0x5B, 0x44); Thread.Sleep(1500);
+            Tell("front " + Title(GetForegroundWindow()) + ", desktop in front " + Native.DesktopInFront(t.Handle));
             Check(!onTop(), "Windows + D again: the app window covers it again");
             Screen("covered-again");
             cover.Kill();

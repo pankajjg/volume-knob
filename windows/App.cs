@@ -60,6 +60,7 @@ sealed class Tile : Window {
     Rect start;
     bool turning, inside, picked, raised, menuOpen;
     double aim;
+    int looks;
     readonly DispatcherTimer hideNumber, hideOutput, letGo, watchClicks, settleSoon, lookAgain;
     readonly Native.FrontChanged front;
 
@@ -80,7 +81,9 @@ sealed class Tile : Window {
         hideOutput = Once(2, delegate { View.ShowOutput = false; View.Refresh(); });
         letGo = Once(5, delegate { Pick(false); });
         settleSoon = Once(0.5, Settle);
-        lookAgain = Once(0.3, CheckDesktop);
+        // Windows needs a moment to show or hide the desktop, so look a few times. Keep looking while the tile is up.
+        lookAgain = new DispatcherTimer { Interval = TimeSpan.FromSeconds(0.3) };
+        lookAgain.Tick += delegate { CheckDesktop(); if (!raised && ++looks >= 6) lookAgain.Stop(); };
         watchClicks = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
         watchClicks.Tick += delegate {
             // A click somewhere else: the arrow keys belong to the other app again.
@@ -92,7 +95,7 @@ sealed class Tile : Window {
         volume.LevelChanged += FlashNumber;
         volume.Passed += Ticks.Turned;
         volume.DeviceChanged += Ticks.OutputChanged;
-        front = delegate { CheckDesktop(); Restart(lookAgain); };
+        front = delegate { looks = 0; CheckDesktop(); lookAgain.Start(); };
     }
 
     static DispatcherTimer Once(double seconds, Action then) {
@@ -122,6 +125,7 @@ sealed class Tile : Window {
         }
         Settle();
         CheckDesktop();
+        lookAgain.Start();
     }
 
     IntPtr Message(IntPtr w, int message, IntPtr a, IntPtr b, ref bool handled) {
@@ -204,10 +208,10 @@ sealed class Tile : Window {
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e) {
         CheckMouse();
         Pick(true);
-        Point p = e.GetPosition(this);
-        double dx = p.X - Side / 2, dy = p.Y - Side / 2, far = Math.Sqrt(dx * dx + dy * dy) / Side, angle = Turn.Degrees(dx, dy);
-        Native.GetCursorPos(out down);
+        down = Native.ClickSpot();
         start = Native.Frame(Handle);
+        var p = new Point((down.X - start.X) / PixelScale, (down.Y - start.Y) / PixelScale);
+        double dx = p.X - Side / 2, dy = p.Y - Side / 2, far = Math.Sqrt(dx * dx + dy * dy) / Side, angle = Turn.Degrees(dx, dy);
         turning = false;
         if (far <= KnobView.Cap || (far <= KnobView.Rim && Math.Abs(angle) > 145)) {
             grab = Grab.Knob;

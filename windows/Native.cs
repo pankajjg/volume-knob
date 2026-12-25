@@ -19,6 +19,9 @@ static class Native {
 
     [DllImport("user32.dll")] public static extern bool GetCursorPos(out Spot p);
     [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(Spot p);
+    [DllImport("user32.dll")] static extern uint GetMessagePos();
+    /// Where the mouse was at the click. On a busy PC it can be somewhere else already.
+    public static Spot ClickSpot() { uint p = GetMessagePos(); return new Spot { X = (short)(p & 0xFFFF), Y = (short)(p >> 16) }; }
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr w, out Box b);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr w, IntPtr after, int x, int y, int cx, int cy, uint flags);
     [DllImport("user32.dll")] static extern IntPtr MonitorFromRect(ref Box b, uint flags);
