@@ -105,7 +105,7 @@ static class Checks {
             d.DrawRectangle(new SolidColorBrush(KnobView.Hex(0x8491C7)), null, new Rect(0, 0, 1500, 1100));
             Action<double, double, double, double, float, bool, string> put = (x, y, w, h, level, mute, show) => {
                 p.Level = level; p.Mute = mute;
-                v.Use(show == "none" ? null : p, new Output(show == "long" ? "Headphones (WH-1000XM4 Hands-Free AG Audio by Sony)" : show == "none" ? "" : "Speakers (Realtek(R) Audio)", Output.IconFor(show == "long" ? 3u : 1u)));
+                v.Use(show == "none" ? null : p, new Output(show == "long" ? "Headphones (WH-1000XM4 Hands-Free AG Audio by Sony)" : show == "none" ? "" : "Speakers (Realtek Audio)", Output.IconFor(show == "long" ? 3u : 1u)));
                 var k = new KnobView(v) { Width = w, Height = h, ShowNumber = show == "number", ShowOutput = show == "name" || show == "long", ShowCorner = show == "name" };
                 k.Measure(new Size(w, h)); k.Arrange(new Rect(0, 0, w, h)); k.Refresh(); k.UpdateLayout();
                 // The fades need a moment.
@@ -129,14 +129,14 @@ static class Checks {
     }
 
     // The live part.
-    [StructLayout(LayoutKind.Sequential)] struct Input { public int Type; public int Dx, Dy, Data, Flags, Time; public IntPtr Extra; }
-    [StructLayout(LayoutKind.Sequential)] struct KeyInput { public int Type; public ushort Key, Scan; public int Flags, Time; public IntPtr Extra; public int A, B; }
+    [StructLayout(LayoutKind.Sequential)] struct Input { public int Type, Pad, Dx, Dy, Data, Flags, Time; public IntPtr Extra; }
+    [StructLayout(LayoutKind.Sequential)] struct KeyInput { public int Type, Pad; public ushort Key, Scan; public int Flags, Time; public IntPtr Extra; public int A, B; }
     [DllImport("user32.dll")] static extern uint SendInput(int n, ref Input i, int size);
     [DllImport("user32.dll", EntryPoint = "SendInput")] static extern uint SendKey(int n, ref KeyInput i, int size);
     [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
 
-    static void Mouse(int flags, int data = 0) { var i = new Input { Flags = flags, Data = data }; SendInput(1, ref i, Marshal.SizeOf(i)); Thread.Sleep(60); }
+    static void Mouse(int flags, int data = 0) { var i = new Input { Flags = flags, Data = data }; if (SendInput(1, ref i, Marshal.SizeOf(i)) != 1) throw new Exception("The mouse does not work here"); Thread.Sleep(60); }
     static void Go(double x, double y) { SetCursorPos((int)Math.Round(x), (int)Math.Round(y)); Mouse(1); }
     static void Click() { Mouse(2); Mouse(4); }
     static void Key(params ushort[] keys) {
@@ -158,7 +158,7 @@ static class Checks {
         var pretend = new Pretend();
         var volume = new Volume();
         var tile = new Tile(volume);
-        volume.Use(pretend, new Output("Speakers (Realtek(R) Audio)", Output.IconFor(1)));
+        volume.Use(pretend, new Output("Speakers (Realtek Audio)", Output.IconFor(1)));
         var app = new Application();
         Exception wrong = null;
         var hand = new Thread(delegate () {

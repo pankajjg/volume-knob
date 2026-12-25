@@ -18,7 +18,13 @@ jobs:
         run: windows\Tests\check.ps1 quick
       - name: Live checks
         if: always()
-        run: windows\Tests\check.ps1 live
+        run: |
+          # Clear the desktop: the first start screen of Windows and the windows of GitHub are in the way.
+          Get-Process WWAHost, UserOOBEBroker, CloudExperienceHost* -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 2
+          (New-Object -ComObject Shell.Application).MinimizeAll()
+          Start-Sleep 2
+          windows\Tests\check.ps1 live
       - name: Install
         if: always()
         run: |

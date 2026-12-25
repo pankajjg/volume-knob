@@ -43,7 +43,7 @@ sealed class Output {
         string text = "";
         uint kind = 10;
         if (all.GetValue(ref name, out v) == 0) {
-            if (v.Type == 31) text = Marshal.PtrToStringUni(v.Data);
+            if (v.Type == 31) text = Marshal.PtrToStringUni(v.Data).Replace("(R)", "").Replace("(TM)", "");
             PropVariantClear(ref v);
         }
         if (all.GetValue(ref form, out v) == 0 && v.Type == 19) kind = (uint)(v.Data.ToInt64() & 0xFFFFFFFF);
