@@ -26,8 +26,10 @@ jobs:
             Add-Type -Name F -Namespace N -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string type, string title); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr w, int m, IntPtr a, IntPtr b);'
             while ($true) {
               Get-Process wsl* -ErrorAction SilentlyContinue | Stop-Process -Force
-              $box = [N.F]::FindWindow('#32770', 'System Properties')
-              if ($box -ne 0) { [N.F]::PostMessage($box, 0x10, 0, 0) }
+              foreach ($title in 'System Properties', 'Virtual Memory', 'Performance Options') {
+                $box = [N.F]::FindWindow('#32770', $title)
+                if ($box -ne 0) { [N.F]::PostMessage($box, 0x10, 0, 0) }
+              }
               Start-Sleep -Milliseconds 500
             }
           } | Out-Null
