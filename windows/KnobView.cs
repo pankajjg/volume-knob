@@ -55,14 +55,21 @@ sealed class KnobView : Grid {
         return l;
     }
 
-    double Side { get { return Math.Min(ActualWidth, ActualHeight); } }
+    /// The size, known before the parts are drawn for the first time.
+    double W, H;
+    protected override Size ArrangeOverride(Size s) {
+        W = s.Width;
+        H = s.Height;
+        return base.ArrangeOverride(s);
+    }
+    double Side { get { return Math.Min(W, H); } }
     double U { get { return Side / 800; } }
-    bool Square { get { return Math.Abs(ActualWidth - ActualHeight) < 1; } }
+    bool Square { get { return Math.Abs(W - H) < 1; } }
     Point Middle { get { return new Point(Side / 2, Side / 2); } }
     /// The place for the number and the name.
     Rect Free {
         get {
-            double s = Side, w = ActualWidth, h = ActualHeight, side = s * 0.06;
+            double s = Side, w = W, h = H, side = s * 0.06;
             if (Square) return new Rect(s / 2 - 195 * U, s / 2 - 165 * U, 390 * U, 330 * U);
             return w > h ? new Rect(s + side, 0, w - s - 2 * side, h) : new Rect(side, s, w - 2 * side, h - s);
         }
@@ -83,7 +90,7 @@ sealed class KnobView : Grid {
     }
 
     void DrawBack(DrawingContext d) {
-        double w = ActualWidth, h = ActualHeight, r = Corner(w, h);
+        double w = W, h = H, r = Corner(w, h);
         d.DrawRoundedRectangle(new LinearGradientBrush(Hex(0x272D4B), Hex(0x1D2239), 90), null, new Rect(0, 0, w, h), r, r);
         d.DrawRoundedRectangle(null, new Pen(new SolidColorBrush(Hex(0xFFFFFF, 0.14)), 1), new Rect(0.5, 0.5, w - 1, h - 1), r - 0.5, r - 0.5);
     }
@@ -202,7 +209,7 @@ sealed class KnobView : Grid {
     }
 
     void DrawCorner(DrawingContext d) {
-        double w = ActualWidth, h = ActualHeight, r = Corner(w, h), far = r * 0.82;
+        double w = W, h = H, r = Corner(w, h), far = r * 0.82;
         var g = new StreamGeometry();
         Func<double, Point> at = a => new Point(w - r + Math.Cos(a * Math.PI / 180) * far, h - r + Math.Sin(a * Math.PI / 180) * far);
         using (var c = g.Open()) {
