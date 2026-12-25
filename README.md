@@ -1,21 +1,24 @@
 # Volume Knob
 
-A retro volume knob for the Mac desktop, with a neon ring. It sits next to your widgets.
+A big volume button for your Mac desktop. Turn it with your mouse to make the sound louder or quieter.
 
 ![All sizes of the knob](picture.png)
 
 ## What you need
 
-- A Mac with an M-series chip and macOS 26 or newer
-- Apple's Command Line Tools. If you do not have them, run `xcode-select --install`
+- A Mac with an Apple chip (M1 or newer)
+- macOS 26 or newer
+- Apple's free Command Line Tools. If you do not have them, open Terminal and run: `xcode-select --install`
 
-## Install with Claude
+## How to install with Claude (easy way)
 
-1. Copy the link of this page.
+1. Copy this link: `https://github.com/pankajjg/volume-knob`
 2. Paste it into [Claude Code](https://claude.com/claude-code).
-3. Say: **install this**
+3. Write: **install this**
 
-## Install by hand
+## How to install without Claude
+
+Open Terminal. Copy these lines, paste them, and press Enter:
 
 ```bash
 git clone https://github.com/pankajjg/volume-knob.git
@@ -24,28 +27,37 @@ cd volume-knob
 open ~/Applications/"Volume Knob.app"
 ```
 
-The app is built on your own Mac from the code on this page. Read the code first if you like, it is short.
-
 ## How to use it
 
-| Do this | And this happens |
+| What you do | What happens |
 | --- | --- |
-| Hold the knob and go round | The knob follows your mouse, with a small tick for each 2% |
-| Click on the ring | The volume goes to that place |
-| Click the middle | Mute. Click again to go back |
-| Scroll, or press the arrow keys, with the mouse on the tile | Small steps |
-| Put the mouse on the tile | Shows where your sound is playing |
-| Pull the tile outside the ring | Moves it. It snaps next to your widgets |
-| Right click | Five sizes, Mute Tick Sound, Open at Login, and Quit |
+| Hold the knob and turn it | The volume changes. You hear a small "tick" sound |
+| Click on the color ring | The volume goes to that point |
+| Click the center | The sound turns off. Click again to turn it on |
+| Scroll, or press the arrow keys, with the mouse on the knob | The volume changes a little |
+| Move the mouse onto the knob | You see where the sound plays, for example your headphones |
+| Drag the empty part of the box | You move the knob to a new place |
+| Drag the bottom right corner | The knob gets bigger or smaller |
+| Right-click | You can change the size, turn the tick sound off, or close the app |
 
-Some monitors do not let the Mac change their volume. Then the knob shows "No control".
+## Questions
 
-## Good to know
+**It says "No control". Why?**
 
-- It opens by itself when you log in. To stop this, right click the tile and turn off "Open at Login".
-- It does not use the internet and needs no special permission.
-- To remove it: right click the tile, choose Quit, then delete `Volume Knob.app` from the Applications folder in your home folder.
+Some monitors do not let the Mac change their volume.
 
-## Sound
+**How do I stop it from opening when I start my Mac?**
 
-The ticks are cut from [Radial knob clicks turning dial](https://freesound.org/people/el_boss/sounds/643563/) by el_boss on Freesound, which is CC0 (free for all use).
+Right-click the knob and click "Open at Login" to turn it off.
+
+**Is it safe?**
+
+It does not use the internet. It does not ask for any special permission. You can read all the code here.
+
+**How do I remove it?**
+
+Right-click the knob and click "Quit Volume Knob". Then open the Applications folder in your home folder and delete "Volume Knob".
+
+## Tick sound
+
+The tick sound comes from [this free recording](https://freesound.org/people/el_boss/sounds/643563/) by el_boss (CC0 license).
