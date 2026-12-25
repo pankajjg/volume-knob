@@ -21,8 +21,16 @@ jobs:
         run: |
           # Clear the desktop: the first start screen of Windows and the windows of GitHub are in the way.
           Get-Process WWAHost, UserOOBEBroker, CloudExperienceHost* -ErrorAction SilentlyContinue | Stop-Process -Force
-          # A window about Linux opens by itself a few seconds later.
-          Start-Job { while ($true) { Get-Process wsl* -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep -Milliseconds 500 } } | Out-Null
+          # A window about Linux and a message about the paging file open by themselves a few seconds later.
+          Start-Job {
+            Add-Type -Name F -Namespace N -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string type, string title); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr w, int m, IntPtr a, IntPtr b);'
+            while ($true) {
+              Get-Process wsl* -ErrorAction SilentlyContinue | Stop-Process -Force
+              $box = [N.F]::FindWindow('#32770', 'System Properties')
+              if ($box -ne 0) { [N.F]::PostMessage($box, 0x10, 0, 0) }
+              Start-Sleep -Milliseconds 500
+            }
+          } | Out-Null
           Start-Sleep 20
           Add-Type -Name W -Namespace N -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr w, int how);'
           Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.Name -ne 'explorer' } | ForEach-Object { $_.Name + ': ' + $_.MainWindowTitle; [N.W]::ShowWindow($_.MainWindowHandle, 0) | Out-Null }
