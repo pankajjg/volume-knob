@@ -110,8 +110,6 @@ final class TileView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func mouseEntered(with event: NSEvent) {
         checkMouse()
-        // Someone may have put a widget on top of the tile.
-        if grab == nil, NSEvent.pressedMouseButtons == 0 { settle() }
     }
     override func mouseMoved(with event: NSEvent) { checkMouse() }
     override func mouseExited(with event: NSEvent) { setMouseInside(false) }
@@ -140,6 +138,7 @@ final class TileView: NSView {
             grab = .corner(window.frame)
         } else {
             grab = .move(window.frame)
+            window.orderFrontRegardless()  // the moved tile lies on top
         }
     }
 
@@ -160,7 +159,7 @@ final class TileView: NSView {
             let k = min(max(pulled, 120), 600) / small
             resize(NSSize(width: (start.width * k).rounded(), height: (start.height * k).rounded()), from: start)
         case .move(let start):
-            window.setFrame(Magnet.pull(start.offsetBy(dx: dx, dy: dy), widgets: Magnet.widgets(), area: Magnet.area(for: NSRect(origin: now, size: NSSize(width: 1, height: 1)))), display: true)
+            window.setFrame(Magnet.pull(start.offsetBy(dx: dx, dy: dy), widgets: Magnet.widgets(except: window), area: Magnet.area(for: NSRect(origin: now, size: NSSize(width: 1, height: 1)))), display: true)
         case nil: break
         }
     }
@@ -173,11 +172,10 @@ final class TileView: NSView {
         grab = nil
     }
 
-    /// Moves the tile to a free place if it covers a widget or is too close to one or to a screen edge.
+    /// Brings the tile back if a part of it is off the screen.
     func settle() {
         guard let window else { return }
-        let widgets = Magnet.widgets(), area = Magnet.area(for: window.frame)
-        let place = Magnet.free(Magnet.pull(window.frame, widgets: widgets, area: area), widgets: widgets, area: area)
+        let place = Magnet.fit(window.frame, area: Magnet.area(for: window.frame))
         if place != window.frame { window.setFrame(place, display: true, animate: true) }
     }
 
@@ -246,8 +244,7 @@ final class KnobApp: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_: Notification) {
         window = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 164, height: 164), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        // Just above the desktop icons: behind every app window, like a desktop widget.
-        window.level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
+        window.level = .desktopTile
         window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         window.appearance = NSAppearance(named: .darkAqua)
         window.isOpaque = false
